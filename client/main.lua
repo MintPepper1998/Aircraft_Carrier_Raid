@@ -180,9 +180,23 @@ CreateThread(function()
                         -- Play hacking animation
                         TaskStartScenarioInPlace(cache.ped, "WORLD_HUMAN_STAND_MOBILE", 0, true)
                         
-                        -- ps-ui scrambler minigame
-                        -- Type, Time, Mirrored
-                        exports['ps-ui']:Scrambler(function(success)
+                        -- Try ps-ui Scrambler first, fallback to ox_lib skillCheck
+                        local hasPsUi = GetResourceState('ps-ui') == 'started'
+                        
+                        if hasPsUi then
+                            exports['ps-ui']:Scrambler(function(success)
+                                ClearPedTasks(cache.ped)
+                                if success then
+                                    computerHacked = true
+                                    TriggerServerEvent('qbx_carrier_raid:server:setComputerHacked')
+                                    lib.notify({title = 'Hack Successful', description = 'Captain\'s cabinet unlocked. All spawning ceased.', type = 'success'})
+                                else
+                                    lib.notify({title = 'Hack Failed', description = 'You failed to breach the system.', type = 'error'})
+                                end
+                            end, "numeric", 30, 0)
+                        else
+                            -- Fallback: ox_lib skillCheck (3 rounds, medium difficulty)
+                            local success = lib.skillCheck({'medium', 'medium', 'hard'}, {'w', 'a', 's', 'd'})
                             ClearPedTasks(cache.ped)
                             if success then
                                 computerHacked = true
@@ -191,7 +205,7 @@ CreateThread(function()
                             else
                                 lib.notify({title = 'Hack Failed', description = 'You failed to breach the system.', type = 'error'})
                             end
-                        end, "numeric", 30, 0)
+                        end
                     end)
                 end
             }
